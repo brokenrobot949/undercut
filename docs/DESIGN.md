@@ -293,7 +293,7 @@ Hiring is one pick from a board, with no roster to manage. The tavern board show
 **Hiring a hero**
 
 1. Pick a hero from the board.
-2. Pick a zone. Only zones within the hero's level band and gathering skill are offered.
+2. Pick a zone. Zones in the hero's level band, or below it (an easy run, see below), that their gathering skill reaches are offered.
 3. Pick a trip length: 15 min, 1 h, 4 h or 8 h.
 4. Pay the fee. The hero leaves and uses an expedition slot (2 at the start, up to 6).
 
@@ -306,7 +306,7 @@ Hiring is one pick from a board, with no roster to manage. The tavern board show
 
 **No failed trips.** A trip never comes back empty. A bad haul comes with a short flavor line, like "Brakka was chased off by a bear and came home with half a load." This keeps the idle loop low-stress.
 
-**Zones.** Ten zones, two per tier: one leans toward ore, the other toward herbs and hides. Heroes only go to zones within their level band. Ore zones: Rustvein Hollow (tier 1), Tinmouth Ridge (tier 2), Emberfall Quarry (tier 3), Moonscar Basin (tier 4) and Skyfall Crater (tier 5). Herb and hide zones: Fernwhistle Glade (1), Bramblewick Fen (2), Wildsage Downs (3), Ghostlight Marsh (4) and Barrowmoor (5). The first hero on the board always gathers for your profession at the tier you're crafting in. At Revered standing, raid expeditions open: level-60 heroes only, 8 hours, a high fee, and the only source of endgame materials. There are three raid destinations: Cindermaw Caldera (Ember core), The Hollow Spire (Voidglass shard) and Drakesleep Peaks (Wyrm scale).
+**Zones.** Ten zones, two per tier: one leans toward ore, the other toward herbs and hides. Heroes go to zones within their level band, or easier ones below it. Ore zones: Rustvein Hollow (tier 1), Tinmouth Ridge (tier 2), Emberfall Quarry (tier 3), Moonscar Basin (tier 4) and Skyfall Crater (tier 5). Herb and hide zones: Fernwhistle Glade (1), Bramblewick Fen (2), Wildsage Downs (3), Ghostlight Marsh (4) and Barrowmoor (5). The first hero on the board always gathers for your profession at the tier you're crafting in. At Revered standing, raid expeditions open: level-60 heroes only, 8 hours, a high fee, and the only source of endgame materials. There are three raid destinations: Cindermaw Caldera (Ember core), The Hollow Spire (Voidglass shard) and Drakesleep Peaks (Wyrm scale).
 
 As built (Oct 31, 2026; in `data/zones.js` under raidZones):
 
@@ -338,6 +338,8 @@ Regulars also gain levels from trips, so a regular you keep hiring eventually re
 - At each board refresh, each regular not out gathering is in town 40% of the time. A regular who got back from a trip in the last 4 hours is always in town.
 - Trips earn about one level per 6 hours away. Each level adds 5 to every gathering skill the hero has. A regular can level out of a zone's band, which moves them up to the next tier's zones.
 - When the tavern already remembers 12 regulars, a new hire replaces the least loyal one who isn't away.
+
+**Easy runs** (Nov 23, 2026). A hero can also go to any zone below their level band, as long as their gathering skill reaches it. Out-leveling the zone makes the trip shorter: 15% per tier over, up to 45%. A level-40 hero in a tier 2 zone is two tiers over and gets back 30% sooner. The fee, the haul and the levels a regular earns stay those of the trip length you picked. A hero exactly at the top of a band (level 15, 25, 35 or 45) counts as inside it. The hire sheet lists the hero's own tier first and marks easy-run zones with how much faster they are. Tuning is `tavern.easyRun` in `data/tuning.js`. This helps a shop that opens a new profession later, when most heroes on the board are above its tier.
 
 ## Auction House
 

@@ -130,8 +130,25 @@ export function raidZonesFor(state, hero) {
   return raidZones.filter((z) => hero.level >= z.levels[0] && hasStanding(state, z.standing));
 }
 
+// Gathering zones a hero can go to: their own level band, plus any easier
+// zone below it (an easy run, see tiersOver). Highest tier first.
 export function zonesFor(hero) {
-  return zones.filter((z) => hero.level >= z.levels[0] && hero.level <= z.levels[1] && gatheredProfessions(hero, z).length);
+  return zones.filter((z) => hero.level >= z.levels[0] && gatheredProfessions(hero, z).length)
+    .sort((a, b) => b.tier - a.tier);
+}
+
+// How many tiers a hero out-levels a zone by: 0 inside its level band, else
+// the tier the hero's level reaches minus the zone's tier.
+export function tiersOver(hero, zone) {
+  if (!zone || zone.raid || hero.level <= zone.levels[1]) return 0;
+  const heroTier = Math.max(...zones.filter((z) => hero.level >= z.levels[0]).map((z) => z.tier));
+  return Math.max(0, heroTier - zone.tier);
+}
+
+// Easy runs finish sooner: the share of trip time saved (0 to the cap).
+export function easyRunSaving(hero, zone) {
+  const e = TV.easyRun;
+  return Math.min(e.maxFaster, tiersOver(hero, zone) * e.fasterPerTier);
 }
 
 function perk(hero) {
@@ -152,9 +169,10 @@ export function hireFee(hero, zone, hours) {
   return Math.max(1, Math.round(zone.feePerHour * hours ** TV.feeExponent * mult));
 }
 
-export function tripLength(hero, hours) {
+// Real trip time: the racial perk, and the easy-run bonus when a zone is given.
+export function tripLength(hero, hours, zone = null) {
   const p = perk(hero);
-  return hours * HOUR * (p.type === 'tripTime' ? p.value : 1);
+  return hours * HOUR * (p.type === 'tripTime' ? p.value : 1) * (1 - easyRunSaving(hero, zone));
 }
 
 // Gathering speed for one profession: skill above the zone's minimum, the
@@ -203,7 +221,7 @@ export function hireHero(state, heroId, zoneId, hours, now) {
   r.away = true;
   r.inTown = false;
   r.lastHiredAt = now;
-  const returnsAt = now + tripLength(r, hours);
+  const returnsAt = now + tripLength(r, hours, zone);
   const timer = schedule(state, 'expedition', returnsAt, { heroId });
   // The trip keeps its own copy of the hero; levels earned go back to the regular on return.
   // A caravan donation running at hire time adds to this trip's gathered haul.

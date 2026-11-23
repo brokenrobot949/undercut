@@ -7,7 +7,7 @@ import { itemById } from '../../data/items.js';
 import { zoneById } from '../../data/zones.js';
 import { raceById, classById } from '../../data/races.js';
 import {
-  zonesFor, raidZonesFor, hireFee, tripLength, expectedHaul, expeditionSlots, payRefresh, hireHero, heroProfessions, perkApplies, regularsInTown,
+  zonesFor, raidZonesFor, hireFee, tripLength, expectedHaul, expeditionSlots, payRefresh, hireHero, heroProfessions, perkApplies, regularsInTown, easyRunSaving,
 } from '../engine/heroes.js';
 
 const PROFESSION_NAMES = { mining: 'Mining', herbalism: 'Herbalism', skinning: 'Skinning' };
@@ -82,6 +82,8 @@ function heroCard(ctx, hero) {
     el('span', { class: 'small hero-fee' }, cheapest !== null ? ['From ', coins(cheapest)] : 'No zone fits this hero yet'));
 }
 
+const pct = (share) => `${Math.round(share * 100)}%`;
+
 function openHireSheet(ctx, hero) {
   const sheet = openSheet(`Hire ${hero.name}`);
   const options = placesFor(ctx.state, hero);
@@ -100,8 +102,10 @@ function openHireSheet(ctx, hero) {
         el('div', { class: 'btn-row seg' }, options.map((z) => el('button', {
           class: `btn${z === zone ? ' btn-primary' : ''}`, type: 'button',
           onclick: () => { zone = z; if (!hoursFor(z).includes(hours)) hours = hoursFor(z).includes(1) ? 1 : hoursFor(z)[0]; draw(); },
-        }, z.raid ? `Raid: ${z.name}` : z.name))),
-        el('span', { class: 'small dim' }, zone.blurb)),
+        }, z.raid ? `Raid: ${z.name}` : easyRunSaving(hero, z) ? `${z.name} · ${pct(easyRunSaving(hero, z))} faster` : z.name))),
+        el('span', { class: 'small dim' }, zone.blurb),
+        easyRunSaving(hero, zone) ? el('span', { class: 'small' },
+          `Easy run: ${hero.name} out-levels this zone, so the trip is ${pct(easyRunSaving(hero, zone))} shorter for the same fee and haul.`) : null),
       el('div', { class: 'field' },
         el('label', {}, 'How long'),
         el('div', { class: 'btn-row seg' }, hoursFor(zone).map((h) => el('button', {
@@ -109,7 +113,7 @@ function openHireSheet(ctx, hero) {
         }, h < 1 ? `${h * 60} min` : `${h} h`)))),
       el('p', { class: 'small' }, 'Expected haul: ',
         haul.map((h) => `${h.qty} ${itemById[h.item].name.toLowerCase()}`).join(', '),
-        `. Back in ${formatDuration(tripLength(hero, hours))}.`),
+        `. Back in ${formatDuration(tripLength(hero, hours, zone))}.`),
       el('p', { class: 'small dim' }, zone.raid
         ? 'Raids are the only source of endgame materials. Raiders also bring home tier 5 bonus loot. Now and then a raid comes home with half the spoils.'
         : 'Every trip also brings home bonus loot: cloth, junk, essences, gems, and now and then a recipe scroll. Hauls vary a little, and now and then a hero comes home with half a load.'),

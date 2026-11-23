@@ -6,7 +6,7 @@ import { newGame, debugFastForward, catchUp, collectMailbox, SAVE_VERSION } from
 import { listItem, cancelListing, undercutPrice, lowestOtherPrice, quoteBuy, buyItems, sellToVendor } from '../js/engine/trading.js';
 import { queueCraft, cancelOrder, smeltAtCity, queueSlots, toggleFavorite, isFavorite, maxCraftable } from '../js/engine/crafting.js';
 import { vendorShortfall, buyVendorMats, isFavoriteItem, toggleFavoriteItem, restOfMatsQuote, buyRestOfMats } from '../js/engine/trading.js';
-import { hireHero, zonesFor, expectedHaul, hireFee, regularsInTown } from '../js/engine/heroes.js';
+import { hireHero, zonesFor, expectedHaul, hireFee, regularsInTown, tripLength, easyRunSaving } from '../js/engine/heroes.js';
 import { tuning } from '../data/tuning.js';
 import { postCommission, deliverCommission, declineCommission, canDeliver, claimTutorialStep } from '../js/engine/commissions.js';
 import { tutorialStep, stepMet } from '../js/engine/tutorial.js';
@@ -427,6 +427,24 @@ const real = (state) => state.clock.lastSeenAt; // game time = real time here (n
   learnFromScroll(s, 'scroll-copper-spurred-knuckles');
   check('reading a scroll teaches the recipe and uses it up', s.knownRecipes['copper-spurred-knuckles'] && !s.bags['scroll-copper-spurred-knuckles']);
   check('scroll recipes are not sold by the trainer', !trainerRecipes(s, 'blacksmithing').some((o) => o.recipe.learn === 'scroll'));
+}
+
+// Easy runs: a hero above a zone's band can go there, and gets back sooner.
+{
+  const s = game(19);
+  s.copper = 1e6;
+  const hero = { id: 998, name: 'Vet', race: 'orc', classId: 'warrior', level: 40, skills: { herbalism: 200 } };
+  const glade = zoneById['fernwhistle-glade'], fen = zoneById['bramblewick-fen'], marsh = zoneById['ghostlight-marsh'];
+  const z = zonesFor(hero);
+  check('a level-40 herbalist can go to every herb zone up to tier 4, highest first', z[0] === marsh && z.includes(glade) && z.includes(fen) && !z.some((x) => x.tier === 5));
+  check("no easy-run bonus in the hero's own band", easyRunSaving(hero, marsh) === 0 && easyRunSaving({ ...hero, level: 15 }, glade) === 0);
+  check('15% shorter per tier over, capped at 45%', Math.abs(easyRunSaving(hero, fen) - 0.30) < 1e-9 && Math.abs(easyRunSaving(hero, glade) - 0.45) < 1e-9 &&
+    easyRunSaving({ ...hero, level: 60 }, glade) === 0.45);
+  check('an easy run keeps the same fee', hireFee(hero, fen, 8) === hireFee({ ...hero, level: 20 }, fen, 8));
+  s.tavern.board.push(hero);
+  hireHero(s, hero.id, fen.id, 8, t0);
+  const trip = s.tavern.expeditions.find((e) => e.hero.id === hero.id);
+  check('an easy run comes home sooner', trip.returnsAt - t0 === tripLength(hero, 8, fen) && Math.abs(trip.returnsAt - t0 - 8 * H * 0.7) < 1);
 }
 
 // Regulars: the first hire makes a regular; re-hires build loyalty; trips earn levels.

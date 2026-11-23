@@ -76,6 +76,11 @@ export const tuning = {
     // A hero gathering with two professions on one trip gathers each at this
     // share (0.6 each = a bit more in total, less of each).
     dualGatherShare: 0.6,
+    // Easy runs: a hero above a zone's level band can still go there, and the
+    // trip is this much shorter for each tier they out-level it by, up to the
+    // cap. A level-40 hero in a tier 2 zone (2 tiers over) is back 30% sooner.
+    // The fee and haul stay the same as a normal trip of that length.
+    easyRun: { fasterPerTier: 0.15, maxFaster: 0.45 },
   },
 
   // ---- Auction house ----
