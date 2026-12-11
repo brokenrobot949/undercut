@@ -16,7 +16,8 @@ import { openItemSheet } from './item-sheet.js';
 import { yourShopPanel, donationsPanel } from './shop-extras.js';
 import { getFaction, getStanding } from '../engine/game.js';
 import { standingLadder } from '../engine/guild.js';
-import { guildTips } from '../../data/guild.js';
+import { guildTips, guildGifts } from '../../data/guild.js';
+import { giftsWaiting, giftProgress, nextGift, claimGuildGift, guildTitle, nextGuildTitle } from '../engine/guild-gifts.js';
 import { tuning } from '../../data/tuning.js';
 import { upgrades } from '../../data/upgrades.js';
 import { nextWing, buyWing } from '../engine/wings.js';
@@ -83,7 +84,8 @@ function sectionTodo(ctx) {
     }),
     guild: mine.some((p) => nextTraining(state, p.id)?.ready
         || trainerRecipes(state, p.id).some((o) => o.ready && recipeColor(state, o.recipe) !== 'gray'))
-      || quartermasterRecipes(state).some((o) => o.ready),
+      || quartermasterRecipes(state).some((o) => o.ready)
+      || giftsWaiting(state) > 0,
     upgrades: !!nextWing(state)?.ready || upgrades.some((u) => nextUpgrade(state, u.id)?.ready),
     'your-shop': false,
   };
@@ -214,7 +216,7 @@ function standingBlock(ctx) {
         el('p', { class: 'small' }, el('strong', {}, `${next.name} unlocks:`),
           ` ${(next.rep - state.reputation).toLocaleString()} reputation to go`),
         unlockList(nextStep.unlocks))
-      : el('p', { class: 'small' }, guildTips.top),
+      : giftBlock(ctx),
     el('p', { class: 'small dim' }, guildTips.earn),
     el('details', { class: 'standing-ladder' },
       el('summary', {}, 'All standings'),
@@ -225,6 +227,43 @@ function standingBlock(ctx) {
         unlockList(s.unlocks))))),
   );
 }
+
+// After Exalted: gifts waiting to claim, progress to the next one, what it
+// holds, and your Guildmaster title.
+function giftBlock(ctx) {
+  const { state } = ctx;
+  const waiting = giftsWaiting(state);
+  const progress = giftProgress(state);
+  const gift = nextGift(state);
+  const title = guildTitle(state);
+  const nextTitle = nextGuildTitle(state);
+  return el('div', { class: 'gift-block' },
+    el('p', { class: 'small' }, guildTips.top),
+    el('h3', {}, 'Guild gifts'),
+    waiting ? el('div', { class: 'gift-ready' },
+      el('p', {}, el('strong', {}, waiting === 1 ? 'A gift from the guild is waiting.' : `${waiting} gifts from the guild are waiting.`)),
+      el('button', { class: 'btn btn-primary', type: 'button', onclick: () => {
+        const g = ctx.act((s) => claimGuildGift(s));
+        if (g) toast(`${g.grand ? 'Grand gift' : 'Guild gift'}: +${coinText(g.copper)}${g.reward ? ` and the ${g.reward.name.toLowerCase()}` : ''}. The materials are in your bags.`);
+      } }, gift.grand ? 'Claim grand gift' : 'Claim gift')) : null,
+    el('div', { class: 'standing-head' },
+      el('span', { class: 'small' }, 'Next gift'),
+      el('span', { class: 'small dim' }, `${progress.have.toLocaleString()} / ${progress.need.toLocaleString()} reputation`)),
+    el('div', { class: 'bar progress', role: 'progressbar', 'aria-label': 'Progress to the next guild gift',
+      'aria-valuemin': '0', 'aria-valuemax': '100', 'aria-valuenow': String(Math.round(progress.share * 100)) },
+      el('span', { style: `width:${progress.share * 100}%` })),
+    el('p', { class: 'small', style: 'margin-top:8px' }, el('strong', {},
+      `${waiting ? 'This' : 'The next'} ${gift.grand ? 'grand gift' : 'gift'} holds:`)),
+    el('div', { class: 'collect-items', 'aria-label': 'What the gift holds' },
+      el('span', { class: 'collect-chip gift-gold' }, coins(gift.copper)),
+      gift.items.map(({ item, qty }) => el('span', { class: 'collect-chip' }, itemIcon(item, 'sm'), `${qty} × ${itemById[item].name}`)),
+      gift.reward ? el('span', { class: 'collect-chip gift-reward' }, `${gift.reward.name} (${gift.reward.kind === 'sign' ? 'sign style' : 'decor'})`) : null),
+    el('p', { class: 'small dim' }, `Every ${guildGifts.every.toLocaleString()} reputation past Exalted brings a gift. Every ${ordinal(guildGifts.grandEvery)} is a grand gift: ${guildGifts.grandMult}× the gold and materials, and something for your shop that can't be bought.`),
+    el('p', { class: 'small' }, 'Your title: ', el('strong', { class: 'shop-title' }, title),
+      nextTitle ? ` · ${nextTitle.title} after ${nextTitle.gifts} gifts claimed (${state.guildGifts.claimed} so far).` : ''));
+}
+
+const ordinal = (n) => `${n}${['th', 'st', 'nd', 'rd'][n % 100 > 10 && n % 100 < 14 ? 0 : n % 10] ?? 'th'}`;
 
 function unlockList(unlocks) {
   return el('ul', { class: 'unlock-list small' }, unlocks.map((u) =>
@@ -381,8 +420,10 @@ function commissionCard(ctx, c) {
     el('p', { class: 'small dim' }, `You've made ${made} in your bags.`, hint ? ` ${hint}` : ''),
     el('div', { class: 'btn-row' },
       el('button', { class: `btn${ready ? ' btn-primary' : ''}`, type: 'button', disabled: !ready, onclick: () => {
+        const before = giftsWaiting(ctx.state);
         const r = ctx.act((s, now) => deliverCommission(s, c.id, now));
-        if (r && r.copper !== undefined) toast(`Handed in. +${coinText(r.copper)}, +${r.rep} reputation.`);
+        const gift = giftsWaiting(ctx.state) > before ? ' The guild sent you a gift: claim it in the Guild section.' : '';
+        if (r && r.copper !== undefined) toast(`Handed in. +${coinText(r.copper)}, +${r.rep} reputation.${gift}`);
       } }, partial && n > 0 && n < left ? `Deliver ${n}` : 'Hand in'),
       el('button', { class: 'btn', type: 'button', onclick: () => ctx.act((s) => declineCommission(s, c.id)) }, 'Decline')));
 }

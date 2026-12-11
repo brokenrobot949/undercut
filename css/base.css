@@ -886,6 +886,9 @@ input[type="number"] {
 .sign-style-oak { color: #d6a873; text-shadow: 0 1px 0 #3b2414, 0 0 6px rgb(120 70 30 / 0.5); letter-spacing: 0.03em; }
 .sign-style-ember { color: #ffb45e; text-shadow: 0 0 6px rgb(255 110 40 / 0.85), 0 0 14px rgb(255 70 20 / 0.45); }
 .sign-style-gilded { color: #f3d27a; text-shadow: 0 1px 0 #6b4e12, 0 0 8px rgb(243 210 122 / 0.45); }
+/* Gift-only styles, from grand guild gifts. */
+.sign-style-seal { color: #f6e7c8; text-shadow: 1px 1px 0 #7a1c1c, -1px -1px 0 #7a1c1c, 0 0 8px rgb(200 40 40 / 0.7); letter-spacing: 0.06em; }
+.sign-style-starlit { color: #e9e4ff; text-shadow: 0 0 4px rgb(200 190 255 / 0.9), 0 0 12px rgb(140 120 255 / 0.6), 0 0 22px rgb(120 200 255 / 0.35); letter-spacing: 0.04em; }
 /* The frame shows in the shop list; in the header it would cross the standing banner. */
 .sign-preview.sign-style-gilded { outline: 1px solid #c9a24a; outline-offset: 3px; border-radius: 3px; }
 .sign-preview { font-family: var(--font-heading); justify-self: start; }
@@ -924,6 +927,12 @@ input[type="number"] {
 .collect-items { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
 .collect-chip { display: inline-flex; align-items: center; gap: 6px; padding: 2px 8px 2px 2px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg-deep); font-size: 0.85rem; }
 .collect-chip .icon-tile { border-width: 1px; }
+/* Guild gifts after Exalted. */
+.gift-block h3 { margin-top: 12px; }
+.gift-ready { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin: 8px 0 12px; padding: 10px 12px; border: 1px solid var(--highlight); border-radius: var(--radius); background: var(--bg-deep); }
+.gift-ready p { margin: 0; }
+.collect-chip.gift-gold { padding: 4px 10px; min-height: 30px; }
+.collect-chip.gift-reward { padding: 4px 10px; min-height: 30px; border-color: var(--highlight); color: var(--highlight); font-weight: 600; }
 .collect-coins { margin-top: 10px; }
 
 /* Auctioneer's clerk box, at the top of My listings. */

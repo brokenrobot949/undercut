@@ -16,12 +16,13 @@ import { createSkills, createKnownRecipes, syncSkills } from './skills.js';
 import { createUpgrades, syncUpgrades } from './upgrades.js';
 import { createExtras } from './shop-extras.js';
 import { createClerk, clerkRelist, clerkCheck } from './clerk.js';
+import { createGuildGifts } from './guild-gifts.js';
 import { createEvents, planTimer, eventStartTimer, eventEndTimer } from './events.js';
 import { createCommissions, commissionPostTimer, commissionExpireTimer } from './commissions.js';
 export { collectMailbox } from './bags.js';
 export { getStanding } from './guild.js';
 
-export const SAVE_VERSION = 16;
+export const SAVE_VERSION = 17;
 
 export function newGame({ name, factionId, professionId = 'blacksmithing', seed, now }) {
   const state = {
@@ -65,6 +66,8 @@ export function newGame({ name, factionId, professionId = 'blacksmithing', seed,
     favoriteItems: {},
     // The auctioneer's clerk's settings (the upgrade itself is in `upgrades`).
     clerk: createClerk(),
+    // Guild gifts claimed after Exalted (see guild-gifts.js).
+    guildGifts: createGuildGifts(),
   };
   createMarket(state, now);
   createTavern(state, now);
@@ -168,6 +171,7 @@ export function catchUp(state, realNow, summary = gameSummary(state)) {
   syncUpgrades(state);
   state.extras ||= createExtras();
   state.clerk ||= createClerk();
+  state.guildGifts ||= createGuildGifts();
   if (!state.tavern) createTavern(state, state.clock.lastSeenAt);
   if (!state.commissions) createCommissions(state, state.clock.lastSeenAt);
   if (!state.events) createEvents(state, state.clock.lastSeenAt);
@@ -190,6 +194,10 @@ export function debugAddMaterials(state, qty = 20) {
 
 export function debugAddCopper(state, amount) {
   state.copper += amount;
+}
+
+export function debugAddReputation(state, amount) {
+  state.reputation += amount;
 }
 
 export function debugStartTestTimer(state, realNow, minutes) {

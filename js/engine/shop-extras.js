@@ -27,6 +27,7 @@ function pay(state, cost) {
 function buyOnce(state, list, key, id, what) {
   const thing = list[id];
   if (!thing) throw new Error(`Unknown ${what}.`);
+  if (thing.gift) throw new Error(`The ${thing.name.toLowerCase()} only comes as a guild gift.`);
   if (state.extras[key][id]) throw new Error(`You already have the ${thing.name.toLowerCase()}.`);
   pay(state, thing.cost);
   state.extras[key][id] = true;

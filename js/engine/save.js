@@ -9,6 +9,7 @@ import { recipes } from '../../data/recipes.js';
 import { createUpgrades } from './upgrades.js';
 import { createExtras } from './shop-extras.js';
 import { createClerk } from './clerk.js';
+import { createGuildGifts } from './guild-gifts.js';
 
 // Every key starts with "undercut:" because other games share this web address.
 export const SAVE_KEY = 'undercut:save';
@@ -112,6 +113,12 @@ const migrations = {
   // upgrade itself starts at level 0 like any new upgrade.
   15: (save) => {
     save.clerk = createClerk();
+    return save;
+  },
+  // Version 17: guild gifts after Exalted, none claimed. Reputation already
+  // past Exalted counts, so an older Exalted shop may find gifts waiting.
+  16: (save) => {
+    save.guildGifts = createGuildGifts();
     return save;
   },
 };

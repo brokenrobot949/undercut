@@ -3,6 +3,7 @@
 import { el, setTheme, updateLive, uiIcon, tickingCoins } from './components.js';
 import { getFaction, getStanding } from '../engine/game.js';
 import { shopSigns } from '../../data/guild.js';
+import { guildTitle, giftProgress } from '../engine/guild-gifts.js';
 import { signStyleOf } from '../engine/shop-extras.js';
 import { openSettings } from './settings.js';
 import { renderShop, TUTORIAL_TABS } from './shop.js';
@@ -45,20 +46,23 @@ export function mountApp(root, ctx) {
   function renderHeader() {
     const { state } = ctx;
     updateLive(ctx.now());
-    const key = `${state.copper}|${state.reputation}|${state.player.name}|${state.player.factionId}|${state.extras?.sign}`;
+    const key = `${state.copper}|${state.reputation}|${state.player.name}|${state.player.factionId}|${state.extras?.sign}|${state.guildGifts?.claimed}`;
     if (key === headerKey) return;
     headerKey = key;
     const faction = getFaction(state);
     const { current, share } = getStanding(state);
-    const pct = share * 100;
+    // Once Exalted, the bar fills toward the next guild gift instead.
+    const gifts = giftProgress(state);
+    const pct = (gifts ? gifts.share : share) * 100;
+    const title = guildTitle(state);
     setTheme(faction.theme);
 
     header.replaceChildren(
       el('div', { class: 'header-title' },
         el('div', { class: `shop-name sign-${shopSigns[current.id].sign}${signStyleOf(state) ? ` sign-style-${signStyleOf(state)}` : ''}` }, `${state.player.name}'s Shop`),
         el('div', { class: 'standing' },
-          el('span', {}, current.name, shopSigns[current.id].title ? el('span', { class: 'shop-title' }, ` · ${shopSigns[current.id].title}`) : null),
-          el('div', { class: 'bar', role: 'progressbar', 'aria-label': 'Guild standing',
+          el('span', {}, current.name, title ? el('span', { class: 'shop-title' }, ` · ${title}`) : null),
+          el('div', { class: 'bar', role: 'progressbar', 'aria-label': gifts ? 'Progress to the next guild gift' : 'Guild standing',
             'aria-valuemin': '0', 'aria-valuemax': '100', 'aria-valuenow': String(Math.round(pct)) },
             el('span', { style: `width:${pct}%` })))),
       tickingCoins(shownCopper ?? state.copper, state.copper),

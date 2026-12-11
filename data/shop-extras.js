@@ -8,6 +8,8 @@
 //   cost      price in copper
 //   icon      'artist/icon-name' from game-icons.net (run tools/copy-icons.js after changing)
 //   tint      a color key from data/icons.js
+//   gift      true for items you can't buy: they come in grand guild gifts
+//             (see guildGifts in data/guild.js), and `cost` is unused
 
 // Decor for the "Your shop" panel. Looks only.
 export const decor = [
@@ -16,6 +18,8 @@ export const decor = [
   { id: 'far-market-rug', name: 'Rug from the far markets', cost: 200000, icon: 'delapouite/red-carpet', tint: 'mending' },
   { id: 'blade-rack', name: 'Display rack of blades', cost: 250000, icon: 'lorc/sword-array', tint: 'iron' },
   { id: 'stained-glass', name: 'Stained-glass window', cost: 600000, icon: 'delapouite/window', tint: 'aether' },
+  { id: 'guild-banner', name: 'Guild banner', cost: 0, gift: true, icon: 'delapouite/knight-banner', tint: 'brocade' },
+  { id: 'framed-guild-charter', name: 'Framed guild charter', cost: 0, gift: true, icon: 'delapouite/scroll-quill', tint: 'flower' },
 ];
 
 // Shop sign styles: change how your shop's name looks in the header. Looks only.
@@ -25,6 +29,8 @@ export const signStyles = [
   { id: 'carved-oak', name: 'Carved oak sign', cost: 100000, style: 'oak' },
   { id: 'ember-lettering', name: 'Ember lettering', cost: 250000, style: 'ember' },
   { id: 'gilded-frame', name: 'Gilded frame', cost: 500000, style: 'gilded' },
+  { id: 'guild-seal-lettering', name: 'Guild seal lettering', cost: 0, gift: true, style: 'seal' },
+  { id: 'starlit-lettering', name: 'Starlit lettering', cost: 0, gift: true, style: 'starlit' },
 ];
 
 // Guild donations: pay gold for a bonus that lasts `hours`. Donating again

@@ -4,7 +4,7 @@
 import { el, openSheet, toast, formatDuration, fill, uiIcon } from './components.js';
 import { encodeExport } from '../engine/save.js';
 import { gameNow } from '../engine/clock.js';
-import { debugAddCopper, debugAddMaterials, debugStartTestTimer } from '../engine/game.js';
+import { debugAddCopper, debugAddMaterials, debugStartTestTimer, debugAddReputation } from '../engine/game.js';
 import { debugSetSkill, debugLearnAll, debugUnlockProfessions, skillOf, hasProfession } from '../engine/skills.js';
 import { events, eventById } from '../../data/events.js';
 import { debugForceEvent } from '../engine/events.js';
@@ -163,6 +163,11 @@ export function openSettings(ctx) {
         btn('+10 g', () => ctx.act((s) => debugAddCopper(s, 100000))),
         btn('+20 materials', () => ctx.act((s) => debugAddMaterials(s, 20))),
         btn('15 min test timer', () => ctx.act((s) => debugStartTestTimer(s, Date.now(), 15)))),
+      el('p', { class: 'small dim', style: 'margin-top:12px' }, `Reputation (now ${state.reputation.toLocaleString()})`),
+      el('div', { class: 'btn-row' },
+        btn('+1,000 rep', () => ctx.act((s) => debugAddReputation(s, 1000))),
+        btn('+5,000 rep', () => ctx.act((s) => debugAddReputation(s, 5000))),
+        btn('+25,000 rep', () => ctx.act((s) => debugAddReputation(s, 25000)))),
       professions.filter((p) => hasProfession(state, p.id)).map((p) => [
         el('p', { class: 'small dim', style: 'margin-top:12px' }, `${p.name} skill (now ${skillOf(state, p.id)})`),
         el('div', { class: 'btn-row' },

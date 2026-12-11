@@ -45,6 +45,8 @@ import { buyDecor, buyTrophy, buySignStyle, setSignStyle, signStyleOf, donate, d
 import { depositMult, commissionPayMult } from '../js/engine/upgrades.js';
 import { clerkPrice, clerkCheck, clerkFloorPrice, setClerkOn, setClerkFloor, clerkRelistLimit } from '../js/engine/clerk.js';
 import { playerListings, playerListedUnits } from '../js/engine/market.js';
+import { giftsEarned, giftsWaiting, giftProgress, claimGuildGift, nextGift, guildTitle } from '../js/engine/guild-gifts.js';
+import { guildGifts } from '../data/guild.js';
 
 const H = 60 * 60 * 1000;
 const DAY = 24 * H;
@@ -1187,6 +1189,52 @@ const real = (state) => state.clock.lastSeenAt; // game time = real time here (n
   delete old15.clerk;
   const m15 = migrate(old15);
   check('version 15 save gets the clerk switched on at a 90% floor', m15.version === SAVE_VERSION && m15.clerk.on === true && m15.clerk.floor === 0.9);
+}
+
+// Guild gifts after Exalted, the grand gift's reward and the Guildmaster titles.
+{
+  const s = game(44);
+  const exalted = tuning.standings.at(-1).rep;
+  s.reputation = exalted - 1;
+  check('no guild gifts before Exalted', giftsEarned(s) === 0 && giftProgress(s) === null && guildTitle(s) === null);
+  let err = null; try { claimGuildGift(s); } catch (e) { err = e.message; }
+  check('claiming with no gift waiting is refused', /No guild gift/.test(err ?? ''));
+  s.reputation = exalted + guildGifts.every - 1;
+  check('Exalted shows the Guildmaster title, and the first gift needs the full amount',
+    guildTitle(s) === 'Guildmaster' && giftsWaiting(s) === 0 && giftProgress(s).have === guildGifts.every - 1);
+  s.reputation = exalted + guildGifts.every;
+  check('one gift waits after the first 5,000 past Exalted', giftsWaiting(s) === 1);
+  const copper = s.copper;
+  const bar = s.bags['starmetal-bar'] || 0;
+  const gift = claimGuildGift(s);
+  const endgame = gift.items.filter((x) => itemById[x.item].npcStock === false).reduce((n, x) => n + x.qty, 0);
+  check('a gift pays its gold and materials', s.copper - copper === guildGifts.copper && (s.bags['starmetal-bar'] || 0) - bar === 10 && endgame === guildGifts.endgame,
+    `${s.copper - copper}, ${endgame} endgame`);
+  check('a smith gets endgame materials its masterworks use', gift.items.every((x) => itemById[x.item].npcStock !== false || ['ember-core', 'wyrm-scale'].includes(x.item)));
+  check('a claimed gift is gone', giftsWaiting(s) === 0 && s.guildGifts.claimed === 1);
+  s.reputation = exalted + guildGifts.every * 5;
+  check('gifts stack up while unclaimed', giftsWaiting(s) === 4);
+  for (let i = 0; i < 3; i++) claimGuildGift(s);
+  const grand = nextGift(s);
+  check('every fifth gift is grand, with three times the gold and a reward',
+    grand.grand && grand.copper === guildGifts.copper * guildGifts.grandMult && grand.reward?.id === guildGifts.grandRewards[0]);
+  claimGuildGift(s);
+  check('the grand gift\'s sign style is yours to put up', s.extras.signs['guild-seal-lettering'] === true && (setSignStyle(s, 'guild-seal-lettering'), signStyleOf(s) === 'seal'));
+  check('five gifts raise the title to Senior Guildmaster', guildTitle(s) === 'Senior Guildmaster');
+  s.copper = 10_000_000;
+  err = null; try { buyDecor(s, 'guild-banner'); } catch (e) { err = e.message; }
+  check('gift-only decor can\'t be bought', /only comes as a guild gift/.test(err ?? '') && !s.extras.decor['guild-banner']);
+  s.bags = { 'copper-cleaver': bagSlots(s) }; // gear doesn't stack: one per slot fills the bags
+  s.reputation = exalted + guildGifts.every * 6;
+  claimGuildGift(s);
+  check('gift items that don\'t fit wait in the mailbox', (s.mailbox.items['starmetal-bar'] || 0) > 0);
+
+  const old = game(45);
+  old.version = 16;
+  delete old.guildGifts;
+  old.reputation = exalted + guildGifts.every * 2 + 10;
+  const m = migrate(structuredClone(old));
+  check('version 16 save past Exalted finds its gifts waiting', m.version === SAVE_VERSION && m.guildGifts.claimed === 0 && giftsWaiting(m) === 2);
 }
 
 // The Workshop's "have" count: units you have listed, not NPC listings.

@@ -30,6 +30,7 @@ import { quartermasterRecipes, buyQuartermasterRecipe } from '../js/engine/quart
 import { nextUpgrade, buyUpgrade } from '../js/engine/upgrades.js';
 import { buyDecor, buyTrophy, buySignStyle, donate, donationOffer, donationEndsAt } from '../js/engine/shop-extras.js';
 import { decor, signStyles, donations, trophies } from '../data/shop-extras.js';
+import { giftsWaiting, claimGuildGift } from '../js/engine/guild-gifts.js';
 import { hireHero, hireFee, zonesFor, raidZonesFor, gatheredProfessions, expeditionSlots, regularsInTown } from '../js/engine/heroes.js';
 import { nextWing, buyWing } from '../js/engine/wings.js';
 import { disenchant } from '../js/engine/enchanting.js';
@@ -340,6 +341,11 @@ function botCheckIn(bot, state, now, stats) {
       if (r) { stats.commissionGold += r.copper; if (r.done) stats.commissions++; }
     }
   }
+  // Guild gifts after Exalted: claim each one as it comes.
+  while (giftsWaiting(state)) {
+    claimGuildGift(state);
+    stats.giftDays.push((now - START) / DAY);
+  }
   for (const c of state.commissions.list) {
     const recipe = recipeById[c.recipeId];
     const queued = state.stations[recipe.station].queue.filter((o) => o.recipeId === recipe.id).reduce((n, o) => n + o.qty - o.done, 0);
@@ -401,8 +407,8 @@ function botCheckIn(bot, state, now, stats) {
     }
     const x = state.extras;
     const shopping = [
-      ...decor.filter((d) => !x.decor[d.id]).map((d) => ({ cost: d.cost, buy: () => buyDecor(state, d.id) })),
-      ...signStyles.filter((g) => !x.signs[g.id]).map((g) => ({ cost: g.cost, buy: () => buySignStyle(state, g.id) })),
+      ...decor.filter((d) => !d.gift && !x.decor[d.id]).map((d) => ({ cost: d.cost, buy: () => buyDecor(state, d.id) })),
+      ...signStyles.filter((g) => !g.gift && !x.signs[g.id]).map((g) => ({ cost: g.cost, buy: () => buySignStyle(state, g.id) })),
       ...trophies.filter((t) => !x.trophies[t.id]).map((t) => ({ cost: t.cost, buy: () => buyTrophy(state, t.id) })),
     ].sort((a, b) => a.cost - b.cost);
     for (const item of shopping) {
@@ -597,7 +603,7 @@ function botCheckIn(bot, state, now, stats) {
 function botRun(bot, seed) {
   const state = newGame({ name: bot.name, factionId: 'red', professionId: bot.prof, seed, now: START });
   const stats = { sold: {}, listed: {}, firstSale: null, heroFees: 0, deposits: 0, relists: 0, flips: 0, flipStock: {}, wingDays: [], raids: 0,
-    levelCrafts: 0, vendored: 0, recipeSpend: 0, upgradeSpend: 0, upgradeLevels: 0, extrasSpend: 0, extrasBought: 0, disenchanted: 0, scrollsRead: 0, junkSold: 0, rep: {}, commissions: 0, commissionGold: 0, gold: {}, skill: {}, reached: {}, flooded: {} };
+    levelCrafts: 0, vendored: 0, recipeSpend: 0, upgradeSpend: 0, upgradeLevels: 0, extrasSpend: 0, extrasBought: 0, disenchanted: 0, scrollsRead: 0, junkSold: 0, giftDays: [], rep: {}, commissions: 0, commissionGold: 0, gold: {}, skill: {}, reached: {}, flooded: {} };
   const checkpoints = [1, 3, 7, 14, 30, 60];
   for (let t = START; t <= START + RUN_DAYS * DAY; t += bot.every * HOUR) {
     botCheckIn(bot, state, t, stats);
@@ -654,6 +660,7 @@ function botReport() {
       `${avg((r) => r.regulars).toFixed(1)} regulars (best loyalty ${avg((r) => r.bestLoyalty).toFixed(1)}, top level ${Math.round(avg((r) => r.topLevel))})`);
     if (bot.flip) console.log(`${pad('', 10)}flipped ${Math.round(avg((r) => r.flips))} units`);
     console.log(`${pad('', 10)}day ${RUN_DAYS}: ${runs.map((r) => r.finalSkills).join(' | ')}; ${avg((r) => r.raids).toFixed(0)} raids`);
+    console.log(`${pad('', 10)}guild gifts by day ${RUN_DAYS}: ${runs.map((r) => (r.giftDays.length ? `${r.giftDays.length} (days ${r.giftDays.map((d) => d.toFixed(1)).join(', ')})` : 'none')).join(' | ')}`);
     // Phase 3 gate: Exalted with all three professions at 300 in 6 to 8 weeks.
     if (GATE_BOTS.has(bot.name)) {
       for (const r of runs) {

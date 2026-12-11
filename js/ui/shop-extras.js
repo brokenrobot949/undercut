@@ -19,10 +19,14 @@ function buyRow(ctx, thing, owned, onBuy, extra = null) {
     extraIcon(thing, owned),
     el('span', { class: 'item-name' }, thing.name),
     owned ? el('span', { class: 'small dim' }, 'Owned')
+      : thing.gift ? giftOnly()
       : el('button', { class: `btn small-btn${ctx.state.copper >= thing.cost ? ' btn-primary' : ''}`, type: 'button',
         disabled: ctx.state.copper < thing.cost, onclick: () => ctx.act((s) => { onBuy(s); toast(`${thing.name}: yours.`); }) }, coins(thing.cost)),
     extra);
 }
+
+// In place of a price, for items that only come in grand guild gifts.
+const giftOnly = () => el('span', { class: 'small dim' }, 'Guild gift');
 
 export function yourShopPanel(ctx) {
   const x = ctx.state.extras;
@@ -30,7 +34,7 @@ export function yourShopPanel(ctx) {
   const ownedTrophies = trophies.filter((t) => x.trophies[t.id]);
   return el('section', { class: 'panel' },
     el('h2', {}, 'Your shop'),
-    el('p', { class: 'small dim' }, 'Decor, sign styles and trophies are just for show: something to spend on once your shop has everything it needs.'),
+    el('p', { class: 'small dim' }, 'Decor, sign styles and trophies are just for show: something to spend on once your shop has everything it needs. Those marked "Guild gift" come in grand guild gifts after Exalted.'),
     ownedDecor.length || ownedTrophies.length
       ? el('div', { class: 'showcase' }, [...ownedDecor, ...ownedTrophies].map((t) => el('span', { class: 'showcase-item', title: t.name }, extraIcon(t))))
       : null,
@@ -46,6 +50,7 @@ export function yourShopPanel(ctx) {
         el('span', { class: `item-name sign-preview sign-style-${g.style}` }, g.name),
         x.sign === g.id ? el('span', { class: 'small dim' }, 'Up now')
           : x.signs[g.id] ? el('button', { class: 'btn small-btn', type: 'button', onclick: () => ctx.act((s) => setSignStyle(s, g.id)) }, 'Use')
+            : g.gift ? giftOnly()
             : el('button', { class: `btn small-btn${ctx.state.copper >= g.cost ? ' btn-primary' : ''}`, type: 'button', disabled: ctx.state.copper < g.cost,
               onclick: () => ctx.act((s) => { buySignStyle(s, g.id); toast(`${g.name} is up.`); }) }, coins(g.cost))))),
     el('h3', {}, 'Trophy case'),
