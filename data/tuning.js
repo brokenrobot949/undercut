@@ -25,8 +25,12 @@ export const tuning = {
   },
 
   // ---- Shop ----
-  // Bag slots at the start. Materials stack this many per slot; gear takes a slot each.
+  // Bag slots at the start. Gear takes a slot each; everything else stacks.
   bagSlots: 48,
+  // Crafting materials (ore, bars, herbs, cloth, vendor goods like vials)
+  // stack this many per slot.
+  materialStackSize: 50,
+  // Everything else that stacks (potions, charms, scrolls, junk) stacks this many.
   stackSize: 20,
   // Orders each workstation (anvil, forge) can hold at the start.
   queueSlots: 3,

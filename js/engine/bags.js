@@ -1,5 +1,6 @@
 // Bags: the player's storage. state.bags maps itemId -> quantity.
-// Materials and consumables stack (tuning.stackSize per slot); gear takes a slot each.
+// Crafting materials stack tuning.materialStackSize per slot, other things that
+// stack tuning.stackSize; gear takes a slot each.
 // Anything that doesn't fit waits in the mailbox until there's room.
 
 import { tuning } from '../../data/tuning.js';
@@ -18,16 +19,23 @@ function stacks(itemId) {
   return itemById[itemId].category !== 'gear';
 }
 
+// Units of an item one bag slot holds.
+const MATERIAL_CATEGORIES = new Set(['material', 'trade']);
+export function stackSizeOf(itemId) {
+  if (!stacks(itemId)) return 1;
+  return MATERIAL_CATEGORIES.has(itemById[itemId].category) ? tuning.materialStackSize : tuning.stackSize;
+}
+
 export function slotsFor(itemId, qty) {
   if (qty <= 0) return 0;
-  return stacks(itemId) ? Math.ceil(qty / tuning.stackSize) : qty;
+  return Math.ceil(qty / stackSizeOf(itemId));
 }
 
 // How a pile of an item sits in your bags: the quantity in each slot it takes.
 export function slotStacks(itemId, qty) {
-  if (!stacks(itemId)) return Array(qty).fill(1);
-  const full = Array(Math.floor(qty / tuning.stackSize)).fill(tuning.stackSize);
-  return qty % tuning.stackSize ? [...full, qty % tuning.stackSize] : full;
+  const size = stackSizeOf(itemId);
+  const full = Array(Math.floor(qty / size)).fill(size);
+  return qty % size ? [...full, qty % size] : full;
 }
 
 export function slotsUsed(state) {
@@ -40,9 +48,10 @@ export function slotsUsed(state) {
 export function roomFor(state, itemId) {
   const free = bagSlots(state) - slotsUsed(state);
   if (!stacks(itemId)) return Math.max(0, free);
+  const size = stackSizeOf(itemId);
   const have = bagCount(state, itemId);
-  const topUp = have % tuning.stackSize === 0 ? 0 : tuning.stackSize - (have % tuning.stackSize);
-  return topUp + Math.max(0, free) * tuning.stackSize;
+  const topUp = have % size === 0 ? 0 : size - (have % size);
+  return topUp + Math.max(0, free) * size;
 }
 
 // Adds what fits; the rest goes to the mailbox. Returns units that went to bags.

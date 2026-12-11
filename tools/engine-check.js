@@ -317,11 +317,14 @@ const real = (state) => state.clock.lastSeenAt; // game time = real time here (n
   check('Expert training needs Friendly standing', /Friendly/.test(nextTraining(s, 'blacksmithing').reason));
 }
 
-// Bags: stacks of 20, gear one per slot, overflow waits in the mailbox.
+// Bags: materials stack to 50, other things to 20, gear one per slot, overflow waits in the mailbox.
 {
   const s = game(10);
   s.bags = {};
-  check('empty bags fit 48 stacks', roomFor(s, 'copper-ore') === 48 * 20);
+  check('empty bags fit 48 stacks of 50 materials', roomFor(s, 'copper-ore') === 48 * 50 && roomFor(s, 'cut-glass-vial') === 48 * 50);
+  check('consumables still stack to 20', roomFor(s, 'rough-honing-stone') === 48 * 20);
+  s.bags = { 'copper-ore': 80 };
+  check('80 ore takes two slots and tops up to 100', slotsUsed(s) === 2 && roomFor(s, 'copper-ore') === 20 + 46 * 50);
   s.bags = { 'copper-cleaver': 47 };
   addOrMail(s, 'copper-cleaver', 3);
   check('full bags overflow to the mailbox', s.bags['copper-cleaver'] === 48 && s.mailbox.items['copper-cleaver'] === 2);
@@ -594,9 +597,10 @@ const real = (state) => state.clock.lastSeenAt; // game time = real time here (n
 
 // The bag grid shows one tile per slot, so it always adds up to the counter.
 {
-  check('stacks split at 20, gear one per slot', slotStacks('rough-stone', 47).join() === '20,20,7' && slotStacks('rough-stone', 40).join() === '20,20' && slotStacks('copper-cleaver', 3).join() === '1,1,1');
+  check('stacks split at 50 for materials, 20 for potions, gear one per slot', slotStacks('rough-stone', 107).join() === '50,50,7' && slotStacks('rough-stone', 100).join() === '50,50'
+    && slotStacks('rough-honing-stone', 47).join() === '20,20,7' && slotStacks('copper-cleaver', 3).join() === '1,1,1');
   const s = game(46);
-  s.bags = { 'rough-stone': 47, 'copper-cleaver': 5 };
+  s.bags = { 'rough-stone': 107, 'rough-honing-stone': 47, 'copper-cleaver': 5 };
   check('the tiles add up to the slot counter', Object.entries(s.bags).flatMap(([id, n]) => slotStacks(id, n)).length === slotsUsed(s));
 }
 
