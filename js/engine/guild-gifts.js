@@ -88,19 +88,21 @@ export function giftContents(state, n) {
 // The next gift to claim (or to earn, when none is waiting).
 export const nextGift = (state) => giftContents(state, claimed(state) + 1);
 
-// Claims the oldest waiting gift. Gold goes straight to your purse, items to
-// your bags (overflow waits in the mailbox). Returns what it held.
+// Opens the oldest waiting gift. Gold goes straight to your purse, items to
+// your bags (overflow waits in the mailbox). Returns what it held, with
+// `mailed` true when some of it went to the mailbox.
 export function claimGuildGift(state) {
   if (!giftsWaiting(state)) throw new Error('No guild gift is waiting.');
   const gift = nextGift(state);
   state.copper += gift.copper;
-  for (const { item, qty } of gift.items) addOrMail(state, item, qty);
+  let mailed = false;
+  for (const { item, qty } of gift.items) if (addOrMail(state, item, qty) < qty) mailed = true;
   if (gift.reward) {
     const key = gift.reward.kind === 'decor' ? 'decor' : 'signs';
     state.extras[key][gift.reward.id] = true;
   }
   state.guildGifts.claimed = gift.n;
-  return gift;
+  return { ...gift, mailed };
 }
 
 // The title after your standing: from shopSigns below Exalted, then from

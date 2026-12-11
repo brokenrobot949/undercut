@@ -5,7 +5,7 @@
 //   Your shop  decor, sign styles and trophies
 // "While you were away" / "Ready to collect" shows above the switcher in every section.
 
-import { el, coins, comingSoon, formatDuration, countdown, toast, coinText, itemIcon, uiIcon, iconLabel } from './components.js';
+import { el, coins, openSheet, comingSoon, formatDuration, countdown, toast, coinText, itemIcon, uiIcon, iconLabel } from './components.js';
 import { commissionTypes, commissionTuning } from '../../data/commissions.js';
 import { raceById, classById } from '../../data/races.js';
 import { commissionSlots, canDeliver, deliverCommission, declineCommission, recipeHint, claimTutorialStep } from '../engine/commissions.js';
@@ -234,7 +234,7 @@ function giftBlock(ctx) {
   const { state } = ctx;
   const waiting = giftsWaiting(state);
   const progress = giftProgress(state);
-  const gift = nextGift(state);
+  const grandNext = nextGift(state).grand;
   const title = guildTitle(state);
   const nextTitle = nextGuildTitle(state);
   return el('div', { class: 'gift-block' },
@@ -244,23 +244,30 @@ function giftBlock(ctx) {
       el('p', {}, el('strong', {}, waiting === 1 ? 'A gift from the guild is waiting.' : `${waiting} gifts from the guild are waiting.`)),
       el('button', { class: 'btn btn-primary', type: 'button', onclick: () => {
         const g = ctx.act((s) => claimGuildGift(s));
-        if (g) toast(`${g.grand ? 'Grand gift' : 'Guild gift'}: +${coinText(g.copper)}${g.reward ? ` and the ${g.reward.name.toLowerCase()}` : ''}. The materials are in your bags.`);
-      } }, gift.grand ? 'Claim grand gift' : 'Claim gift')) : null,
+        if (g && g !== true) openedGiftSheet(g);
+      } }, grandNext ? 'Open grand gift' : 'Open gift')) : null,
     el('div', { class: 'standing-head' },
       el('span', { class: 'small' }, 'Next gift'),
       el('span', { class: 'small dim' }, `${progress.have.toLocaleString()} / ${progress.need.toLocaleString()} reputation`)),
     el('div', { class: 'bar progress', role: 'progressbar', 'aria-label': 'Progress to the next guild gift',
       'aria-valuemin': '0', 'aria-valuemax': '100', 'aria-valuenow': String(Math.round(progress.share * 100)) },
       el('span', { style: `width:${progress.share * 100}%` })),
-    el('p', { class: 'small', style: 'margin-top:8px' }, el('strong', {},
-      `${waiting ? 'This' : 'The next'} ${gift.grand ? 'grand gift' : 'gift'} holds:`)),
-    el('div', { class: 'collect-items', 'aria-label': 'What the gift holds' },
-      el('span', { class: 'collect-chip gift-gold' }, coins(gift.copper)),
-      gift.items.map(({ item, qty }) => el('span', { class: 'collect-chip' }, itemIcon(item, 'sm'), `${qty} × ${itemById[item].name}`)),
-      gift.reward ? el('span', { class: 'collect-chip gift-reward' }, `${gift.reward.name} (${gift.reward.kind === 'sign' ? 'sign style' : 'decor'})`) : null),
-    el('p', { class: 'small dim' }, `Every ${guildGifts.every.toLocaleString()} reputation past Exalted brings a gift. Every ${ordinal(guildGifts.grandEvery)} is a grand gift: ${guildGifts.grandMult}× the gold and materials, and something for your shop that can't be bought.`),
+    el('p', { class: 'small dim', style: 'margin-top:8px' }, `Every ${guildGifts.every.toLocaleString()} reputation past Exalted brings a gift of gold and materials. Every ${ordinal(guildGifts.grandEvery)} is a grand gift, bigger and with something for your shop that can't be bought.`),
     el('p', { class: 'small' }, 'Your title: ', el('strong', { class: 'shop-title' }, title),
-      nextTitle ? ` · ${nextTitle.title} after ${nextTitle.gifts} gifts claimed (${state.guildGifts.claimed} so far).` : ''));
+      nextTitle ? ` · ${nextTitle.title} after ${nextTitle.gifts} gifts opened (${state.guildGifts.claimed} so far).` : ''));
+}
+
+// What a gift held, shown once it's opened.
+function openedGiftSheet(g) {
+  const { body } = openSheet(g.grand ? 'You opened a grand gift' : 'You opened a guild gift');
+  body.append(
+    el('div', { class: 'collect-items', 'aria-label': 'What the gift held' },
+      el('span', { class: 'collect-chip gift-gold' }, coins(g.copper)),
+      g.items.map(({ item, qty }) => el('span', { class: 'collect-chip' }, itemIcon(item, 'sm'), `${qty} × ${itemById[item].name}`)),
+      g.reward ? el('span', { class: 'collect-chip gift-reward' }, `${g.reward.name} (${g.reward.kind === 'sign' ? 'sign style' : 'decor'})`) : null),
+    el('p', { class: 'small dim' }, 'The gold is in your purse. ',
+      g.mailed ? 'Some materials didn\'t fit in your bags and wait in the mailbox.' : 'The materials are in your bags.',
+      g.reward ? ` Find the ${g.reward.name.toLowerCase()} in the Your shop section.` : ''));
 }
 
 const ordinal = (n) => `${n}${['th', 'st', 'nd', 'rd'][n % 100 > 10 && n % 100 < 14 ? 0 : n % 10] ?? 'th'}`;
